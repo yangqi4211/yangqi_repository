@@ -23,11 +23,4 @@ public class ProductController {
         productService.sellProduct4(product);
         return "卖出成功产品id:" + productId;
     }
-
-    @GetMapping("/hello")
-    public String hello() {
-        productService.sellProduct3(new Product());
-        return "卖出成功产品id:";
-    }
-
 }
