@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.yq.lock.mapper.ProductMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="ProductResultMap" type="org.yq.lock.entity.Product">
+        <id property="id" column="id"/>
+        <result property="productName" column="product_name"/>
+        <result property="version" column="version"/>
+        <result property="stockQuantity" column="stock_quantity"/>
+        <result property="price" column="price"/>
+        <result property="costPrice" column="cost_price"/>
+    </resultMap>
+
+    <!-- 插入产品 -->
+    <insert id="insertProduct" parameterType="org.yq.lock.entity.Product">
+        INSERT INTO products(product_name, version, stock_quantity, price, cost_price)
+        VALUES(#{productName}, #{version}, #{stockQuantity}, #{price}, #{costPrice})
+    </insert>
+
+    <!-- 根据ID查询产品 -->
+    <select id="selectProductById" parameterType="long" resultMap="ProductResultMap">
+        SELECT id, product_name, version, stock_quantity, price, cost_price
+        FROM products
+        WHERE id = #{id}
+    </select>
+
+    <!-- 根据ID查询产品悲观锁 -->
+    <select id="selectProductforUpdate" parameterType="long" resultMap="ProductResultMap">
+        SELECT id, product_name, version, stock_quantity, price, cost_price
+        FROM products
+        WHERE id = #{id} for update
+    </select>
+
+    <!-- 查询所有产品 -->
+    <select id="selectAllProducts" resultMap="ProductResultMap">
+        SELECT id, product_name, version, stock_quantity, price, cost_price
+        FROM products
+    </select>
+
+    <!-- 更新产品 -->
+    <update id="updateProduct" parameterType="org.yq.lock.entity.Product">
+        UPDATE products
+        SET product_name = #{productName},
+            version = #{version},
+            stock_quantity = #{stockQuantity},
+            price = #{price},
+            cost_price = #{costPrice}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新产品乐观锁 -->
+    <update id="sellProduct" parameterType="org.yq.lock.entity.Product" >
+        UPDATE products
+        SET version = #{version} + 1,
+            stock_quantity = stock_quantity -1
+        WHERE id = #{id} and version = #{version}
+    </update>
+
+    <!-- 更新产品 -->
+    <update id="sellProduct1" parameterType="org.yq.lock.entity.Product" >
+        UPDATE products
+        SET stock_quantity = stock_quantity -1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除产品 -->
+    <delete id="deleteProductById" parameterType="long">
+        DELETE FROM products WHERE id = #{id}
+    </delete>
+
+</mapper>
