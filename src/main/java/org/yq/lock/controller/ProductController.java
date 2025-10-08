@@ -20,7 +20,7 @@ public class ProductController {
     public String sell(@RequestParam(name = "productId") Integer productId) throws InterruptedException {
         Product product = new Product();
         product.setId((long) productId);
-        productService.sellProduct3(product);
+        productService.sellProduct4(product);
         return "卖出成功产品id:" + productId;
     }
 

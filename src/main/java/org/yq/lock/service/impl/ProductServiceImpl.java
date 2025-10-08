@@ -5,10 +5,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.yq.lock.entity.Product;
+import org.yq.lock.factory.DistributedLockFactory;
 import org.yq.lock.mapper.ProductMapper;
 import org.yq.lock.service.ProductService;
 
 import java.util.Optional;
+import java.util.concurrent.locks.Lock;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -17,6 +19,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Autowired
     private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private DistributedLockFactory lockFactory;
 
     @Override
     public Product selectProductById(Product product) {
@@ -119,6 +124,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void sellProduct4(Product product) {
         // 加锁
+        Lock redisLock = lockFactory.getDistributedLock(DistributedLockFactory.REDIS_LOCK);
+        redisLock.lock();
         // 1.查询库存信息
         try {
             String stock = redisTemplate.opsForValue().get("stock1");
@@ -127,13 +134,11 @@ public class ProductServiceImpl implements ProductService {
                 // 3.扣减库存
                 redisTemplate.opsForValue().decrement("stock1");
                 int st = Integer.parseInt(stock);
-                redisTemplate.opsForValue().set("stock1", String.valueOf(st--));
+                redisTemplate.opsForValue().set("stock1", String.valueOf(--st));
             }
-        } catch (NumberFormatException e) {
-            throw new RuntimeException(e);
         } finally {
             // 解锁
-            redisTemplate.delete("stock1");
+            redisLock.unlock();
         }
 
     }
