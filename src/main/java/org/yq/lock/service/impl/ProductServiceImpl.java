@@ -1,5 +1,6 @@
 package org.yq.lock.service.impl;
 
+import org.apache.zookeeper.KeeperException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -9,6 +10,7 @@ import org.yq.lock.factory.DistributedLockFactory;
 import org.yq.lock.mapper.ProductMapper;
 import org.yq.lock.service.ProductService;
 
+import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 
@@ -122,7 +124,7 @@ public class ProductServiceImpl implements ProductService {
      * @param product 产品
      */
     @Override
-    public void sellProduct4(Product product) {
+    public void sellProduct4(Product product) throws KeeperException, InterruptedException, IOException {
         // 加锁
         Lock redisLock = lockFactory.getDistributedLock(DistributedLockFactory.REDIS_LOCK);
         redisLock.lock();
@@ -141,5 +143,26 @@ public class ProductServiceImpl implements ProductService {
             redisLock.unlock();
         }
 
+    }
+
+    @Override
+    public void sellProduct5(Product product) throws KeeperException, InterruptedException, IOException {
+        // 加锁
+        Lock zk = lockFactory.getDistributedLock(DistributedLockFactory.ZOOKEEPER_LOCK);
+        zk.lock();
+        // 1.查询库存信息
+        try {
+            String stock = redisTemplate.opsForValue().get("stock1");
+            // 2.判断库存是否充足
+            if (Optional.ofNullable(stock).isPresent() && Integer.parseInt(stock) > 0) {
+                // 3.扣减库存
+                redisTemplate.opsForValue().decrement("stock1");
+                int st = Integer.parseInt(stock);
+                redisTemplate.opsForValue().set("stock1", String.valueOf(--st));
+            }
+        } finally {
+            // 解锁
+            zk.unlock();
+        }
     }
 }
